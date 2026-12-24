@@ -18,7 +18,7 @@ import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
 
 public class ChestDumper implements ClientModInitializer {
-    private int stacksPerTick = 9;
+    private int stacksPerTick = 4;
 
     private ScreenHandler target;
     private int nextSlot;
@@ -52,7 +52,9 @@ public class ChestDumper implements ClientModInitializer {
 
     private void changeSpeed(MinecraftClient client) {
         if (client.player == null) return;
-        stacksPerTick = stacksPerTick >= 54 ? 9 : stacksPerTick + 9;
+        if (stacksPerTick >= 54) stacksPerTick = 4;
+        else if (stacksPerTick == 4) stacksPerTick = 9;
+        else stacksPerTick += 9;
         client.player.sendMessage(Text.literal("Дроп: " + stacksPerTick + " стаков за тик"), true);
     }
 
