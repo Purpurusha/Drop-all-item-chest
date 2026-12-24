@@ -17,7 +17,7 @@ import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
 
 public class ChestDumper implements ClientModInitializer {
-    private static final int STACKS_PER_TICK = 9;
+    private static final int STACKS_PER_TICK = 27;
 
     private ScreenHandler target;
     private int nextSlot;
