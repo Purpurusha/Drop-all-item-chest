@@ -13,36 +13,47 @@ import net.minecraft.screen.GenericContainerScreenHandler;
 import net.minecraft.screen.ScreenHandler;
 import net.minecraft.screen.ShulkerBoxScreenHandler;
 import net.minecraft.screen.slot.SlotActionType;
+import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
 
 public class ChestDumper implements ClientModInitializer {
-    private static final int STACKS_PER_TICK = 27;
+    private int stacksPerTick = 9;
 
     private ScreenHandler target;
     private int nextSlot;
 
     @Override
     public void onInitializeClient() {
-        KeyBinding key = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "key.chestdumper.dump",
-                InputUtil.Type.KEYSYM,
-                GLFW.GLFW_KEY_G,
-                KeyBinding.Category.create(Identifier.of("chestdumper", "main"))));
+        KeyBinding.Category category =
+                KeyBinding.Category.create(Identifier.of("chestdumper", "main"));
+        KeyBinding dumpKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.chestdumper.dump", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_G, category));
+        KeyBinding speedKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "Переключить скорость дропа", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_H, category));
 
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
-            // клавиатура
             ScreenKeyboardEvents.afterKeyPress(screen).register((s, input) -> {
-                if (key.matchesKey(input)) start(client);
+                if (dumpKey.matchesKey(input)) start(client);
+                if (speedKey.matchesKey(input)) changeSpeed(client);
             });
-            // мышь
             ScreenMouseEvents.allowMouseClick(screen).register((s, click) -> {
-                if (key.matchesMouse(click)) start(client);
+                if (dumpKey.matchesMouse(click)) start(client);
+                if (speedKey.matchesMouse(click)) changeSpeed(client);
                 return true;
             });
         });
 
-        ClientTickEvents.END_CLIENT_TICK.register(this::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            while (speedKey.wasPressed()) changeSpeed(client);
+            tick(client);
+        });
+    }
+
+    private void changeSpeed(MinecraftClient client) {
+        if (client.player == null) return;
+        stacksPerTick = stacksPerTick >= 54 ? 9 : stacksPerTick + 9;
+        client.player.sendMessage(Text.literal("Дроп: " + stacksPerTick + " стаков за тик"), true);
     }
 
     private void start(MinecraftClient client) {
@@ -64,7 +75,7 @@ public class ChestDumper implements ClientModInitializer {
         }
         int chestSize = target.slots.size() - 36;
         int done = 0;
-        while (nextSlot < chestSize && done < STACKS_PER_TICK) {
+        while (nextSlot < chestSize && done < stacksPerTick) {
             if (target.getSlot(nextSlot).hasStack()) {
                 client.interactionManager.clickSlot(
                         target.syncId, nextSlot, 1, SlotActionType.THROW, client.player);
