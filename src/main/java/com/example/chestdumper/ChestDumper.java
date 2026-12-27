@@ -18,7 +18,8 @@ import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
 
 public class ChestDumper implements ClientModInitializer {
-    private int stacksPerTick = 4;
+    private static final int[] SPEEDS = {2, 4, 9, 18, 27, 36, 45, 54};
+    private int speedIndex = 0;
 
     private ScreenHandler target;
     private int nextSlot;
@@ -52,10 +53,9 @@ public class ChestDumper implements ClientModInitializer {
 
     private void changeSpeed(MinecraftClient client) {
         if (client.player == null) return;
-        if (stacksPerTick >= 54) stacksPerTick = 4;
-        else if (stacksPerTick == 4) stacksPerTick = 9;
-        else stacksPerTick += 9;
-        client.player.sendMessage(Text.literal("Дроп: " + stacksPerTick + " стаков за тик"), true);
+        speedIndex = (speedIndex + 1) % SPEEDS.length;
+        client.player.sendMessage(
+                Text.literal("Дроп: " + SPEEDS[speedIndex] + " стаков за тик"), true);
     }
 
     private void start(MinecraftClient client) {
@@ -77,7 +77,7 @@ public class ChestDumper implements ClientModInitializer {
         }
         int chestSize = target.slots.size() - 36;
         int done = 0;
-        while (nextSlot < chestSize && done < stacksPerTick) {
+        while (nextSlot < chestSize && done < SPEEDS[speedIndex]) {
             if (target.getSlot(nextSlot).hasStack()) {
                 client.interactionManager.clickSlot(
                         target.syncId, nextSlot, 1, SlotActionType.THROW, client.player);
